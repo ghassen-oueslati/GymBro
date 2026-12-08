@@ -9,6 +9,6 @@ Future<void> main() async {
   final store = await AppStore.open();
   runApp(ChangeNotifierProvider<AppStore>.value(
     value: store,
-    child: const OverloadApp(),
+    child: const GymBroApp(),
   ));
 }

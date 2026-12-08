@@ -1,4 +1,4 @@
-# Overload
+# GymBro
 
 A Flutter gym log that coaches progressive overload.
 

@@ -23,12 +23,10 @@ class TodayScreen extends StatelessWidget {
         .toList();
     final stalls = store.stalledLifts();
     final recent = store.sessionsNewestFirst.take(3).toList();
-    final band = Theme.of(context).appBarTheme.backgroundColor;
 
     return ListView(padding: EdgeInsets.zero, children: [
       Container(
-        color: band,
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (store.active != null)
             Container(
@@ -50,7 +48,7 @@ class TodayScreen extends StatelessWidget {
             planned.isEmpty
                 ? shortDate(today)
                 : '${shortDate(today)} · Planned: ${planned.join(', ')}',
-            style: const TextStyle(color: Colors.white70),
+            style: TextStyle(color: Theme.of(context).hintColor, fontSize: 15),
           ),
           const SizedBox(height: 12),
           LayoutBuilder(builder: (context, c) {
@@ -94,7 +92,7 @@ class TodayScreen extends StatelessWidget {
             for (final s in stalls)
               Card(
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(24),
                   side: const BorderSide(color: kAccentColor, width: 1.5),
                 ),
                 child: ListTile(
@@ -132,35 +130,45 @@ class _Plate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Material(
-      color: Colors.white,
-      elevation: 3,
-      borderRadius: BorderRadius.circular(18),
+      color: color.withValues(alpha: dark ? 0.22 : 0.12),
+      borderRadius: BorderRadius.circular(24),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Container(
-          height: 116,
-          decoration: BoxDecoration(
-            border: Border(left: BorderSide(color: color, width: 8)),
-          ),
-          padding: const EdgeInsets.all(14),
+          height: 128,
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF11162A),
-                      height: 1.05)),
-              Text(subtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF5A6379))),
+              Row(children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                      color: color, borderRadius: BorderRadius.circular(14)),
+                  child: const Icon(Icons.fitness_center_rounded,
+                      color: Colors.white, size: 20),
+                ),
+                const Spacer(),
+                Icon(Icons.play_arrow_rounded, color: color),
+              ]),
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 15, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                Text(subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 12, color: Theme.of(context).hintColor)),
+              ]),
             ],
           ),
         ),

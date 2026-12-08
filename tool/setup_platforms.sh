@@ -23,7 +23,7 @@ fi
 # iOS: Motion & Fitness usage string for CMPedometer.
 PLIST=ios/Runner/Info.plist
 if ! grep -q "NSMotionUsageDescription" "$PLIST"; then
-  perl -0pi -e 's#</dict>\s*</plist>#\t<key>NSMotionUsageDescription</key>\n\t<string>Overload counts your daily steps and shows them on the calendar.</string>\n</dict>\n</plist>#' "$PLIST"
+  perl -0pi -e 's#</dict>\s*</plist>#\t<key>NSMotionUsageDescription</key>\n\t<string>GymBro counts your daily steps and shows them on the calendar.</string>\n</dict>\n</plist>#' "$PLIST"
   echo "Added NSMotionUsageDescription to $PLIST"
 fi
 

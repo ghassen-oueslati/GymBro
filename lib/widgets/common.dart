@@ -60,12 +60,12 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(0, 20, 0, 8),
+        padding: const EdgeInsets.fromLTRB(0, 24, 0, 12),
         child: Row(children: [
           Expanded(
               child: Text(text,
                   style: const TextStyle(
-                      fontSize: 22, fontWeight: FontWeight.w800))),
+                      fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.3))),
           if (trailing != null) trailing!,
         ]),
       );
@@ -80,8 +80,8 @@ class EmptyBox extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Theme.of(context).dividerColor, width: 2),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: Theme.of(context).dividerColor, width: 1.5),
         ),
         child: Text(text,
             textAlign: TextAlign.center,
@@ -200,10 +200,10 @@ class StepsCard extends StatelessWidget {
     }
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.directions_walk),
+            const Icon(Icons.directions_walk_rounded),
             const SizedBox(width: 6),
             Expanded(
                 child: Text('${p?.name ?? ''} · steps',
@@ -222,7 +222,7 @@ class StepsCard extends StatelessWidget {
           ]),
           Text('$steps',
               style: TextStyle(
-                  fontSize: dense ? 30 : 44, fontWeight: FontWeight.w800, height: 1)),
+                  fontSize: dense ? 22 : 34, fontWeight: FontWeight.w800, height: 1, fontFeatures: const [FontFeature.tabularFigures()])),
           Text('of $goal (${compactSteps(goal)}) goal',
               style: TextStyle(color: Theme.of(context).hintColor)),
           const SizedBox(height: 10),
@@ -230,7 +230,7 @@ class StepsCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
                 value: pct,
-                minHeight: 10,
+                minHeight: 12,
                 color: steps >= goal ? kGood : Theme.of(context).colorScheme.primary),
           ),
           if (status != null) ...[

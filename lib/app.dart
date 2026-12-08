@@ -11,31 +11,79 @@ import 'screens/workouts_screen.dart';
 
 const _seed = Color(0xFF2643E9);
 
+// Neutral base (60%), ink (30%), cobalt accent (10%).
+const _lightBg = Color(0xFFF6F7FB);
+const _darkBg = Color(0xFF0E1220);
+
 ThemeData _theme(Brightness b) {
-  final scheme = ColorScheme.fromSeed(seedColor: _seed, brightness: b);
+  final dark = b == Brightness.dark;
+  final scheme = ColorScheme.fromSeed(seedColor: _seed, brightness: b)
+      .copyWith(surface: dark ? _darkBg : _lightBg);
+  final ink = dark ? const Color(0xFFF1F3FA) : const Color(0xFF11162A);
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
+    scaffoldBackgroundColor: dark ? _darkBg : _lightBg,
+    // One family, two weights (w500 / w800), four sizes (12 / 15 / 22 / 34).
+    textTheme: Typography.material2021().black.apply(
+          bodyColor: ink,
+          displayColor: ink,
+        ),
     appBarTheme: AppBarTheme(
-      backgroundColor: b == Brightness.light ? _seed : const Color(0xFF1B2FA8),
-      foregroundColor: Colors.white,
-      titleTextStyle: const TextStyle(
-          fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white),
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      foregroundColor: ink,
+      titleTextStyle: TextStyle(
+          fontSize: 34,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.5,
+          color: ink),
     ),
-    inputDecorationTheme: const InputDecorationTheme(
-      border: OutlineInputBorder(),
+    cardTheme: CardThemeData(
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 12),
+      color: dark ? const Color(0xFF181E33) : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(
+            color: _seed.withValues(alpha: dark ? 0.18 : 0.06), width: 1),
+      ),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      height: 72,
+      backgroundColor: dark ? const Color(0xFF141A2E) : Colors.white,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: _seed.withValues(alpha: dark ? 0.35 : 0.12),
+      labelTextStyle: WidgetStateProperty.all(
+          const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(48, 48),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
+      side: BorderSide(color: _seed.withValues(alpha: 0.12)),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
       isDense: true,
     ),
   );
 }
 
-class OverloadApp extends StatelessWidget {
-  const OverloadApp({super.key});
+class GymBroApp extends StatelessWidget {
+  const GymBroApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Overload',
+      title: 'GymBro',
       debugShowCheckedModeBanner: false,
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
@@ -100,7 +148,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         selectedIndex: _tab,
         onDestinationSelected: goTo,
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.fitness_center), label: 'Today'),
+          NavigationDestination(icon: Icon(Icons.fitness_center_rounded), label: 'Today'),
           NavigationDestination(icon: Icon(Icons.calendar_month), label: 'Calendar'),
           NavigationDestination(icon: Icon(Icons.list_alt), label: 'Workouts'),
           NavigationDestination(icon: Icon(Icons.trending_up), label: 'Progress'),

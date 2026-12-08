@@ -164,7 +164,7 @@ class _BarPainter extends CustomPainter {
     if (values.isEmpty) return;
     final top = max(goal, values.fold<int>(0, max)).toDouble() * 1.1;
     if (top <= 0) return;
-    final gap = 2.0;
+    const gap = 2.0;
     final bw = (size.width - gap * (values.length - 1)) / values.length;
     for (var i = 0; i < values.length; i++) {
       final v = values[i];

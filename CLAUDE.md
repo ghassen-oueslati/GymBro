@@ -1,4 +1,4 @@
-# CLAUDE.md — Overload (Flutter gym log)
+# CLAUDE.md — GymBro (Flutter gym log)
 
 Read this first. It describes what exists, why it is built this way, and what to do next.
 
