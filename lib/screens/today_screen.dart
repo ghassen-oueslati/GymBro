@@ -100,7 +100,7 @@ class TodayScreen extends StatelessWidget {
                   title: Text('${s.profile.name} · ${s.exercise}',
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(
-                      '${formatSets(s.last.sets, store.unit)} — no gain for ${s.stall} sessions. '
+                      '${formatSets(s.last.sets, store.unit, equipment: s.last.equipment)} — no gain for ${s.stall} sessions. '
                       'Add a rep or ${store.unit} next time.'),
                 ),
               ),

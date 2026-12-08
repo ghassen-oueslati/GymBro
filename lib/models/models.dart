@@ -52,6 +52,120 @@ class Profile {
 }
 
 // ---------------------------------------------------------------------------
+// Exercise library
+// ---------------------------------------------------------------------------
+
+/// Muscle groups an exercise can target (gym terms).
+const List<String> kMuscles = [
+  'Chest',
+  'Back',
+  'Shoulders',
+  'Traps',
+  'Biceps',
+  'Triceps',
+  'Forearms',
+  'Quads',
+  'Hamstrings',
+  'Glutes',
+  'Calves',
+  'Core',
+];
+
+/// How an exercise is loaded. Each one keeps its own weight history.
+const String kBarbell = 'barbell';
+const String kDumbbell = 'dumbbell';
+const String kMachine = 'machine';
+const String kBodyweight = 'bodyweight';
+const String kWeighted = 'weighted';
+const String kAssisted = 'assisted';
+const List<String> kEquipment = [
+  kBarbell,
+  kDumbbell,
+  kMachine,
+  kBodyweight,
+  kWeighted,
+  kAssisted,
+];
+
+String equipLabel(String e) => switch (e) {
+      kBarbell => 'Barbell',
+      kDumbbell => 'Dumbbell',
+      kBodyweight => 'Bodyweight',
+      kWeighted => 'Weighted (belt / vest / plate)',
+      kAssisted => 'Assisted (machine / band)',
+      _ => 'Machine / Cable',
+    };
+
+/// Short form used in lift names, e.g. "Bench press (Barbell)".
+String equipShort(String e) => switch (e) {
+      kBarbell => 'Barbell',
+      kDumbbell => 'Dumbbell',
+      kBodyweight => 'Bodyweight',
+      kWeighted => 'Weighted',
+      kAssisted => 'Assisted',
+      _ => 'Machine',
+    };
+
+/// What the number typed in the weight box means for this equipment.
+String equipLoadHint(String? e) => switch (e) {
+      kBarbell => 'Total plates on the bar',
+      kDumbbell => 'Weight of each dumbbell',
+      kMachine => 'Stack pin or plates loaded',
+      kBodyweight => 'Reps only, no added weight',
+      kWeighted => 'Added weight (belt, vest or plate)',
+      kAssisted => 'Assistance. Less is harder',
+      _ => '',
+    };
+
+/// Overload goes the other way: the lifter progresses by using LESS assistance.
+bool lowerIsBetter(String? e) => e == kAssisted;
+
+/// No weight is typed for these.
+bool isBodyweight(String? e) => e == kBodyweight;
+
+/// Name that keys an exercise's history: the same movement on a different
+/// piece of equipment is a different lift with its own numbers.
+String liftName(String name, String? equipment) =>
+    equipment == null ? name : '$name (${equipShort(equipment)})';
+
+class Exercise {
+  Exercise({
+    required this.id,
+    required this.name,
+    required this.muscle,
+    this.description = '',
+    List<String>? equipment,
+  }) : equipment = equipment ?? [kBarbell];
+
+  final String id;
+  String name;
+  String muscle;
+  String description;
+
+  /// Equipment variants available for this movement (at least one).
+  List<String> equipment;
+
+  factory Exercise.fromJson(Map<String, dynamic> j) => Exercise(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        muscle: j['muscle'] as String? ?? kMuscles.first,
+        description: j['description'] as String? ?? '',
+        equipment: ((j['equipment'] as List?) ?? const [])
+            .map((e) => e as String)
+            .where(kEquipment.contains)
+            .toList(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'muscle': muscle,
+        'description': description,
+        'equipment': equipment,
+      };
+}
+
+// ---------------------------------------------------------------------------
 // Templates
 // ---------------------------------------------------------------------------
 
@@ -63,6 +177,8 @@ class ExerciseTemplate {
     this.repMin = 8,
     this.repMax = 12,
     this.inc = 2.5,
+    this.exerciseId,
+    this.equipment,
   });
 
   final String id;
@@ -74,8 +190,23 @@ class ExerciseTemplate {
   /// Weight added when the lifter tops the rep range on every set.
   double inc;
 
+  /// Library exercise this row came from (null for older free-text rows).
+  String? exerciseId;
+
+  /// 'barbell' | 'dumbbell' | 'machine' (null for older free-text rows).
+  String? equipment;
+
+  String get lift => liftName(name, equipment);
+
   ExerciseTemplate copy() => ExerciseTemplate(
-      id: id, name: name, sets: sets, repMin: repMin, repMax: repMax, inc: inc);
+      id: id,
+      name: name,
+      sets: sets,
+      repMin: repMin,
+      repMax: repMax,
+      inc: inc,
+      exerciseId: exerciseId,
+      equipment: equipment);
 
   factory ExerciseTemplate.fromJson(Map<String, dynamic> j) => ExerciseTemplate(
         id: j['id'] as String,
@@ -84,6 +215,8 @@ class ExerciseTemplate {
         repMin: _i(j['repMin']) ?? 8,
         repMax: _i(j['repMax']) ?? 12,
         inc: _d(j['inc']) ?? 2.5,
+        exerciseId: j['exerciseId'] as String?,
+        equipment: j['equipment'] as String?,
       );
 
   Map<String, dynamic> toJson() => {
@@ -93,6 +226,8 @@ class ExerciseTemplate {
         'repMin': repMin,
         'repMax': repMax,
         'inc': inc,
+        'exerciseId': exerciseId,
+        'equipment': equipment,
       };
 }
 
@@ -160,9 +295,14 @@ class ExerciseLog {
     required this.inc,
     required this.sets,
     this.choice,
+    this.equipment,
   });
 
   String name;
+
+  /// 'barbell' | 'dumbbell' | 'machine' (null for older entries).
+  String? equipment;
+  String get lift => liftName(name, equipment);
   int repMin;
   int repMax;
   double inc;
@@ -177,11 +317,13 @@ class ExerciseLog {
         repMax: _i(j['repMax']) ?? 12,
         inc: _d(j['inc']) ?? 2.5,
         choice: j['choice'] as String?,
+        equipment: j['equipment'] as String?,
         sets: _l(j['sets']).map(SetEntry.fromJson).toList(),
       );
 
   Map<String, dynamic> toJson() => {
         'name': name,
+        'equipment': equipment,
         'repMin': repMin,
         'repMax': repMax,
         'inc': inc,
@@ -294,10 +436,15 @@ class ActiveExercise {
     required this.repMax,
     required this.inc,
     required this.per,
+    this.exerciseId,
+    this.equipment,
   });
 
   final String id;
   final String name;
+  final String? exerciseId;
+  final String? equipment;
+  String get lift => liftName(name, equipment);
   final int sets;
   final int repMin;
   final int repMax;
@@ -313,12 +460,16 @@ class ActiveExercise {
         repMin: _i(j['repMin']) ?? 8,
         repMax: _i(j['repMax']) ?? 12,
         inc: _d(j['inc']) ?? 2.5,
+        exerciseId: j['exerciseId'] as String?,
+        equipment: j['equipment'] as String?,
         per: _m(j['per']).map((k, v) => MapEntry(k, ActivePer.fromJson(_m(v)))),
       );
 
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
+        'exerciseId': exerciseId,
+        'equipment': equipment,
         'sets': sets,
         'repMin': repMin,
         'repMax': repMax,
@@ -423,12 +574,21 @@ class AppData {
     required this.plans,
     required this.sessions,
     required this.steps,
+    List<Exercise>? exercises,
     this.active,
     this.stepLastRaw,
     this.stepLastDate,
-  });
+  }) : exercises = exercises ?? [];
 
   static const schemaVersion = 1;
+  static const kLibraryVersion = 2;
+
+  /// The exercise library (name, muscle group, description, equipment).
+  List<Exercise> exercises;
+
+  /// Bumped when the starter library gains exercises or equipment kinds;
+  /// older files get the new starters merged in on load.
+  int libraryVersion = kLibraryVersion;
 
   Settings settings;
   List<Profile> profiles;
@@ -453,6 +613,7 @@ class AppData {
       settings: Settings.fromJson(_m(j['settings'] ?? {})),
       profiles: _l(j['profiles']).map(Profile.fromJson).toList(),
       templates: _l(j['templates']).map(WorkoutTemplate.fromJson).toList(),
+      exercises: _l(j['exercises']).map(Exercise.fromJson).toList(),
       plans: _l(j['plans']).map(Plan.fromJson).toList(),
       sessions: _l(j['sessions']).map(Session.fromJson).toList(),
       active: j['active'] == null ? null : ActiveSession.fromJson(_m(j['active'])),
@@ -461,6 +622,7 @@ class AppData {
       stepLastRaw: _i(j['stepLastRaw']),
       stepLastDate: j['stepLastDate'] as String?,
     );
+    d.libraryVersion = _i(j['libraryVersion']) ?? 1;
     _m(j['sampleStepDays'] ?? {}).forEach((k, v) {
       d.sampleStepDays[k] = Set<String>.from(v as List);
     });
@@ -471,6 +633,8 @@ class AppData {
         'schema': schemaVersion,
         'settings': settings.toJson(),
         'profiles': profiles.map((p) => p.toJson()).toList(),
+        'libraryVersion': libraryVersion,
+        'exercises': exercises.map((e) => e.toJson()).toList(),
         'templates': templates.map((t) => t.toJson()).toList(),
         'plans': plans.map((p) => p.toJson()).toList(),
         'sessions': sessions.map((s) => s.toJson()).toList(),

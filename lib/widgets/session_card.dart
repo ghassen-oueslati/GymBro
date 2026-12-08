@@ -52,8 +52,8 @@ class SessionCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),
                 child: Row(children: [
-                  Expanded(child: Text(e.name)),
-                  Text(formatSets(e.sets.where((x) => x.done).toList(), store.unit),
+                  Expanded(child: Text(e.lift)),
+                  Text(formatSets(e.sets.where((x) => x.done).toList(), store.unit, equipment: e.equipment),
                       style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()])),
                 ]),
               ),

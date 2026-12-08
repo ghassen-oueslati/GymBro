@@ -54,8 +54,10 @@ void addSampleData(AppData data) {
               r = e.repMin + (week % span);
               w = base + e.inc * (week ~/ span);
             }
+            if (isBodyweight(e.equipment)) w = 0;
             return ExerciseLog(
               name: e.name,
+              equipment: e.equipment,
               repMin: e.repMin,
               repMax: e.repMax,
               inc: e.inc,

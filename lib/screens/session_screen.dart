@@ -8,6 +8,7 @@ import '../data/app_store.dart';
 import '../logic/overload.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
+import 'exercises_screen.dart';
 
 void openSession(BuildContext context) {
   Navigator.of(context).push(MaterialPageRoute<void>(
@@ -159,20 +160,19 @@ class _SessionScreenState extends State<SessionScreen> {
   }
 
   Future<void> _addExercise(AppStore store) async {
-    final name = TextEditingController();
+    final pick = await pickExercise(context);
+    if (pick == null || !mounted) return;
     final sets = TextEditingController(text: '3');
     final lo = TextEditingController(text: '8');
     final hi = TextEditingController(text: '12');
-    final inc = TextEditingController(text: '2.5');
+    final inc = TextEditingController(text: fmtNum(defaultInc(pick.equipment)));
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Add exercise'),
+        title: Text(liftName(pick.exercise.name, pick.equipment)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(
-              controller: name,
-              autofocus: true,
-              decoration: const InputDecoration(labelText: 'Name', hintText: 'e.g. Cable fly')),
+          Text(equipLoadHint(pick.equipment),
+              style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
           const SizedBox(height: 10),
           Row(children: [
             for (final (ctl, label) in [
@@ -196,9 +196,11 @@ class _SessionScreenState extends State<SessionScreen> {
         ],
       ),
     );
-    if (ok != true || name.text.trim().isEmpty) return;
+    if (ok != true) return;
     store.addExercise(
-      name: name.text,
+      name: pick.exercise.name,
+      exerciseId: pick.exercise.id,
+      equipment: pick.equipment,
       sets: int.tryParse(sets.text) ?? 3,
       repMin: int.tryParse(lo.text) ?? 8,
       repMax: int.tryParse(hi.text) ?? 12,
@@ -228,14 +230,12 @@ class _SessionScreenState extends State<SessionScreen> {
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(a.name),
           Text('${a.isDuo ? 'Duo' : 'Solo'} · $names · ${_clock(elapsed)}',
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Colors.white70)),
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Theme.of(context).hintColor)),
         ]),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: FilledButton(
-              style: FilledButton.styleFrom(
-                  backgroundColor: Colors.white, foregroundColor: const Color(0xFF11162A)),
               onPressed: () => _finish(store),
               child: const Text('Finish'),
             ),
@@ -320,14 +320,20 @@ class _ExerciseCard extends StatelessWidget {
           child: Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(ex.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-                Text('${ex.sets} sets · ${ex.repMin}–${ex.repMax} reps',
+                Text(ex.lift, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                Text(
+                    [
+                      if (store.exercise(ex.exerciseId) != null)
+                        store.exercise(ex.exerciseId)!.muscle,
+                      '${ex.sets} sets · ${ex.repMin}–${ex.repMax} reps',
+                      if (ex.equipment != null) equipLoadHint(ex.equipment),
+                    ].join(' · '),
                     style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
               ]),
             ),
             TextButton(
               onPressed: () async {
-                if (await confirm(context, 'Remove ${ex.name} from this workout?', 'Remove')) {
+                if (await confirm(context, 'Remove ${ex.lift} from this workout?', 'Remove')) {
                   store.removeExercise(exIndex);
                 }
               },
@@ -391,7 +397,12 @@ class _PersonBlock extends StatelessWidget {
             ]),
           ),
         if (sg.first)
-          Text('First time logging this. Pick a weight you can do for ${ex.repMin}–${ex.repMax} clean reps.',
+          Text(
+              isBodyweight(ex.equipment)
+                  ? 'First time logging this. Aim for ${ex.repMin}–${ex.repMax} clean reps.'
+                  : lowerIsBetter(ex.equipment)
+                      ? 'First time logging this. Pick the assistance that lets you do ${ex.repMin}–${ex.repMax} clean reps.'
+                      : 'First time logging this. Pick a weight you can do for ${ex.repMin}–${ex.repMax} clean reps.',
               style: TextStyle(color: hint, fontSize: 14))
         else ...[
           Text.rich(TextSpan(
@@ -399,23 +410,25 @@ class _PersonBlock extends StatelessWidget {
             children: [
               TextSpan(text: 'Last · ${shortDate(sg.last!.date)}: '),
               TextSpan(
-                  text: formatSets(sg.last!.sets, unit),
+                  text: formatSets(sg.last!.sets, unit, equipment: ex.equipment),
                   style: TextStyle(
                       fontWeight: FontWeight.w700,
                       color: Theme.of(context).colorScheme.onSurface)),
             ],
           )),
           if (stalled)
-            nudge('Same numbers for ${sg.stall} sessions. Time to progressive-overload: '
-                'go for ${formatSets(sg.advance, unit)}.')
+            nudge('Plateau: same numbers for ${sg.stall} sessions. Time to progress: '
+                'go for ${formatSets(sg.advance, unit, equipment: ex.equipment)}.')
           else if (sg.readyForWeight)
-            nudge('You hit ${ex.repMax} reps on every set. Move up the weight today.'),
+            nudge(lowerIsBetter(ex.equipment)
+                ? 'You hit ${ex.repMax} reps on every set. Drop the assistance today.'
+                : 'You hit ${ex.repMax} reps on every set. Move up the weight today.'),
           const SizedBox(height: 8),
           Row(children: [
             Expanded(
               child: _ChoiceButton(
                 label: 'Same as last',
-                sub: formatSets(sg.keep, unit),
+                sub: formatSets(sg.keep, unit, equipment: ex.equipment),
                 selected: per.choice == 'keep',
                 highlight: false,
                 onTap: () => store.chooseProgression(exIndex, profile.id, 'keep'),
@@ -439,6 +452,7 @@ class _PersonBlock extends StatelessWidget {
             set: per.sets[i],
             placeholder: (!sg.first && i < sg.keep.length) ? sg.keep[i] : null,
             unit: unit,
+            equipment: ex.equipment,
             onWeight: (v) => store.editSet(exIndex, profile.id, i, weight: v, clearWeight: v == null),
             onReps: (v) => store.editSet(exIndex, profile.id, i, reps: v, clearReps: v == null),
             onToggle: () {
@@ -506,6 +520,7 @@ class _SetRow extends StatelessWidget {
     required this.set,
     required this.placeholder,
     required this.unit,
+    required this.equipment,
     required this.onWeight,
     required this.onReps,
     required this.onToggle,
@@ -514,6 +529,7 @@ class _SetRow extends StatelessWidget {
   final SetEntry set;
   final SetEntry? placeholder;
   final String unit;
+  final String? equipment;
   final ValueChanged<double?> onWeight;
   final ValueChanged<int?> onReps;
   final VoidCallback onToggle;
@@ -531,16 +547,28 @@ class _SetRow extends StatelessWidget {
               style: TextStyle(fontWeight: FontWeight.w800, color: Theme.of(context).hintColor)),
         ),
         const SizedBox(width: 6),
-        Expanded(
-          child: NumField(
-            value: set.weight,
-            hint: placeholder != null ? fmtNum(placeholder!.weight) : unit,
-            decimal: true,
-            done: set.done,
-            onChanged: (v) => onWeight(v),
+        if (!isBodyweight(equipment)) ...[
+          Expanded(
+            child: NumField(
+              value: set.weight,
+              hint: placeholder != null
+                  ? fmtNum(placeholder!.weight)
+                  : switch (equipment) {
+                      kWeighted => '+$unit',
+                      kAssisted => '−$unit',
+                      kDumbbell => '$unit each',
+                      _ => unit,
+                    },
+              decimal: true,
+              done: set.done,
+              onChanged: (v) => onWeight(v),
+            ),
           ),
-        ),
-        const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Text('×')),
+          const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Text('×')),
+        ] else
+          const Padding(
+              padding: EdgeInsets.only(right: 8),
+              child: Text('BW ×', style: TextStyle(fontWeight: FontWeight.w800))),
         Expanded(
           child: NumField(
             value: set.reps?.toDouble(),

@@ -165,7 +165,7 @@ class PeopleScreen extends StatelessWidget {
             ),
             numSetting('Rest timer (seconds)', s.restSeconds, 10,
                 (n) => store.updateSettings((x) => x.restSeconds = n)),
-            numSetting('Nudge after N sessions without gain', s.stallThreshold, 2,
+            numSetting('Plateau alert after N sessions without progress', s.stallThreshold, 2,
                 (n) => store.updateSettings((x) => x.stallThreshold = n)),
           ]),
         ),

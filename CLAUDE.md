@@ -47,7 +47,7 @@ lib/
     overload.dart           history(), stallCount(), suggest(), e1rm, formatting
     steps_logic.dart        applyStepReading() (cumulative counter → daily totals), compactSteps
   services/step_service.dart  pedometer + permission_handler wrapper
-  screens/                  today, calendar, workouts (+TemplateEditor), progress (+LiftDetail), people, session
+  screens/                  today, calendar, workouts (+TemplateEditor), exercises (library list, editor, picker sheet), progress (+LiftDetail), people, session
   widgets/                  common (Dot, Tag, ProfileChips, StepsCard, dialogs), session_card, charts (CustomPainter)
 test/                       overload_test, steps_logic_test, store_test
 tool/setup_platforms.sh
@@ -63,6 +63,7 @@ tool/setup_platforms.sh
 
 ## Data model (JSON shape)
 
+- `exercises[]` (library) `{id, name, muscle, description, equipment[] 'barbell'|'dumbbell'|'machine'|'bodyweight'|'weighted'|'assisted'}`
 - `profiles[]` `{id, name, color(ARGB int from kPalette)}`
 - `templates[]` `{id, name, color, exercises[] {id, name, sets, repMin, repMax, inc}}`
 - `sessions[]` `{id, date 'YYYY-MM-DD' (local), startedAt ms, templateId?, name, profileIds[], durationSec, sample, logs: {profileId: [ {name, repMin, repMax, inc, choice 'keep'|'advance'|null, sets[] {w, r, done}} ]}}`
@@ -71,7 +72,7 @@ tool/setup_platforms.sh
 - `steps` `{profileId: {date: int}}`, `stepLastRaw`, `stepLastDate`, `sampleStepDays {profileId: [date]}`
 - `settings` `{unit 'kg'|'lb', restSeconds, stallThreshold, stepGoal, stepProfileId?}`
 
-Exercise history is matched **by name** (trimmed, case-insensitive) across templates and ad-hoc exercises. Renaming an exercise in a template starts a fresh history. That's intended, but worth knowing.
+Exercise history is matched by **lift name** = name + equipment (`liftName()`, e.g. "Bench press (Barbell)"), trimmed and case-insensitive. Each equipment of an exercise has its own history, so weights never mix (barbell = total plates on the bar, dumbbell = each dumbbell, machine = stack pin or plates, weighted = added weight, assisted = assistance where LESS is better, bodyweight = reps only, weight 0). Older rows with no equipment match by plain name. Workouts and logs keep their own copy of the name, so renaming or deleting a library exercise never rewrites history; renaming does start a fresh history for new sessions. Files saved before the library existed are seeded with the starter library on load (`AppStore.open`, `AppData.libraryVersion`, `mergeStarterLibrary`: adds missing starters and new equipment kinds, never removes or renames).
 
 Day keys are always **local** dates (`dayKey(DateTime)`). Never use `toIso8601String()` or UTC for days.
 
@@ -80,6 +81,7 @@ Day keys are always **local** dates (`dayKey(DateTime)`). Never use `toIso8601St
 Double progression per exercise and person:
 
 - **Advance**: if every set last time reached `repMax`, add `inc` to the top weight and reset all sets to `repMin`. Otherwise add +1 rep to each set, capped at `repMax`.
+- **Assisted lifts** run the rule backwards: topping `repMax` on every set *subtracts* `inc` from the assistance (floored at 0), a plateau/improvement means *less* assistance, and the chart plots assistance (falling = progress). At 0 assistance and for **bodyweight** lifts there is no weight to move, so reps keep climbing past `repMax`. PRs use `liftScore()` (e1RM, best reps, or least assistance); all of it keys off the equipment stored on each log.
 - **Same as last**: last session's sets, padded or trimmed to the template's set count.
 - **Stall count** = sessions since the last improvement, the latest included. Improvement means a heavier top weight, or the same top weight with more total reps at it. A worse day is not an improvement. `stall >= settings.stallThreshold` (default 3) → coral nudge in the session plus a "Time to progress" list on Today. 1 means the last session was a PR.
 - **Est. 1RM** = Epley, `w × (1 + r/30)`, best set. Used for the charts and PR detection when a session finishes.

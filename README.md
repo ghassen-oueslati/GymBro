@@ -4,6 +4,7 @@
 
 A Flutter gym log that coaches progressive overload.
 
+- **Exercise library**: create exercises with a muscle group, a description and the equipment you do them on (barbell, dumbbell, machine/cable, bodyweight, weighted, assisted). Each equipment keeps its own weight and progress. Workouts are built by picking from the library, or by creating a new exercise on the spot. Find it under **Workouts, Exercises**.
 - **Workout templates**: Push, Pull and Leg days to start with. Edit sets, rep range and weight increment per exercise.
 - **Calendar**: logged workouts (dots), planned workouts (rings) and each day's steps (green when the goal is hit), plus a monthly step summary.
 - **Progressive overload**: every exercise shows last time's numbers with **Same as last** and **Advance ↑** buttons. A lift with no gain for N sessions (default 3) gets a nudge.
@@ -47,6 +48,19 @@ Notes:
 
 - The release build is signed with the debug key. For the Play Store you need your own keystore (`flutter.dev/to/android-deploy`).
 - iOS cannot sideload a file like this. Use Xcode on a Mac (`flutter run --release` with the phone plugged in) or TestFlight.
+
+## How weight is logged
+
+| Equipment | The number you type is |
+|---|---|
+| Barbell | total plates on the bar |
+| Dumbbell | the weight of each dumbbell |
+| Machine / Cable | the stack pin or plates loaded |
+| Bodyweight | nothing, reps only. Reps keep climbing past the range |
+| Weighted | the added weight (belt, vest or plate), not your body weight |
+| Assisted | the assistance (assist machine or band). **Less is harder**: when you top the rep range the app takes weight OFF |
+
+The same exercise on two kinds of equipment is two separate lifts, for example "Bench press (Barbell)" and "Bench press (Dumbbell)", with their own history, plateau alerts and charts.
 
 ## Appearance
 

@@ -32,10 +32,19 @@ class AppStore extends ChangeNotifier {
     final file = File('${dir.path}/overload_data.json');
     AppData data;
     try {
-      data = await file.exists()
-          ? AppData.fromJson(
-              jsonDecode(await file.readAsString()) as Map<String, dynamic>)
-          : defaultData();
+      if (await file.exists()) {
+        final raw = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+        data = AppData.fromJson(raw);
+        // Files saved before the library (or before a newer starter set):
+        // merge in missing starter exercises and equipment kinds. Existing
+        // workout rows keep working (they match history by name).
+        if (data.libraryVersion < AppData.kLibraryVersion) {
+          mergeStarterLibrary(data);
+          data.libraryVersion = AppData.kLibraryVersion;
+        }
+      } else {
+        data = defaultData();
+      }
     } catch (e) {
       // Keep the unreadable file for recovery, start fresh.
       if (await file.exists()) {
@@ -104,7 +113,7 @@ class AppStore extends ChangeNotifier {
   Suggestion suggestionFor(String profileId, ActiveExercise ex) => suggest(
         sessions: data.sessions,
         profileId: profileId,
-        exercise: ex.name,
+        exercise: ex.lift,
         targetSets: ex.sets,
         repMin: ex.repMin,
         repMax: ex.repMax,
@@ -119,8 +128,8 @@ class AppStore extends ChangeNotifier {
     for (final s in data.sessions) {
       for (final e in s.logs[profileId] ?? const <ExerciseLog>[]) {
         if (!e.sets.any((x) => x.done)) continue;
-        final k = e.name.trim().toLowerCase();
-        names[k] = e.name;
+        final k = e.lift.trim().toLowerCase();
+        names[k] = e.lift;
         if ((last[k] ?? 0) < s.startedAt) last[k] = s.startedAt;
       }
     }
@@ -194,6 +203,45 @@ class AppStore extends ChangeNotifier {
     _changed();
   }
 
+  // ---------------------------------------------------------------- exercises
+
+  Exercise? exercise(String? id) {
+    for (final e in data.exercises) {
+      if (e.id == id) return e;
+    }
+    return null;
+  }
+
+  /// Library sorted by muscle group, then name.
+  List<Exercise> get exercisesSorted => List.of(data.exercises)
+    ..sort((a, b) {
+      final m = kMuscles.indexOf(a.muscle).compareTo(kMuscles.indexOf(b.muscle));
+      return m != 0 ? m : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
+
+  /// Adds or updates a library exercise. Returns the saved exercise, or null
+  /// when the name is empty. Workouts keep their own copy of the name, so
+  /// renaming here never rewrites logged history.
+  Exercise? saveExercise(Exercise e) {
+    e.name = e.name.trim();
+    if (e.name.isEmpty) return null;
+    e.description = e.description.trim();
+    if (e.equipment.isEmpty) e.equipment = [kBarbell];
+    final i = data.exercises.indexWhere((x) => x.id == e.id);
+    if (i >= 0) {
+      data.exercises[i] = e;
+    } else {
+      data.exercises.add(e);
+    }
+    _changed();
+    return e;
+  }
+
+  void deleteExercise(String id) {
+    data.exercises.removeWhere((e) => e.id == id);
+    _changed();
+  }
+
   // ---------------------------------------------------------------- templates
 
   void saveTemplate(WorkoutTemplate t) {
@@ -258,6 +306,8 @@ class AppStore extends ChangeNotifier {
           .map((e) => ActiveExercise(
                 id: newId(),
                 name: e.name,
+                exerciseId: e.exerciseId,
+                equipment: e.equipment,
                 sets: e.sets,
                 repMin: e.repMin,
                 repMax: e.repMax,
@@ -336,6 +386,8 @@ class AppStore extends ChangeNotifier {
 
   void addExercise(
       {required String name,
+      String? exerciseId,
+      String? equipment,
       int sets = 3,
       int repMin = 8,
       int repMax = 12,
@@ -344,6 +396,8 @@ class AppStore extends ChangeNotifier {
     a.exercises.add(ActiveExercise(
       id: newId(),
       name: name.trim(),
+      exerciseId: exerciseId,
+      equipment: equipment,
       sets: sets,
       repMin: repMin,
       repMax: repMax < repMin ? repMin : repMax,
@@ -382,14 +436,20 @@ class AppStore extends ChangeNotifier {
             .map((s) => SetEntry(weight: s.weight ?? 0, reps: s.reps, done: true))
             .toList();
         if (done.isEmpty) continue;
-        final before = history(data.sessions, pid, ex.name);
+        final before = history(data.sessions, pid, ex.lift);
         final prevBest = before.isEmpty
             ? 0.0
-            : before.map((h) => e1rm(h.sets)).reduce((x, y) => x > y ? x : y);
-        if (before.isNotEmpty && e1rm(done) > prevBest + 0.01) prs.add(ex.name);
+            : before
+                .map((h) => liftScore(h.sets, ex.equipment))
+                .reduce((x, y) => x > y ? x : y);
+        if (before.isNotEmpty &&
+            liftScore(done, ex.equipment) > prevBest + 0.0001) {
+          prs.add(ex.lift);
+        }
         if (per.choice == 'advance') advanced++;
         logsFor.add(ExerciseLog(
             name: ex.name,
+            equipment: ex.equipment,
             repMin: ex.repMin,
             repMax: ex.repMax,
             inc: ex.inc,
