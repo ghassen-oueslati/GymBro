@@ -380,9 +380,13 @@ class Settings {
     this.stallThreshold = 3,
     this.stepGoal = 8000,
     this.stepProfileId,
+    this.themeMode = 'system',
   });
 
   String unit;
+
+  /// 'system' | 'light' | 'dark'.
+  String themeMode;
   int restSeconds;
 
   /// Sessions without a gain before the app nudges to progress.
@@ -398,6 +402,7 @@ class Settings {
         stallThreshold: _i(j['stallThreshold']) ?? 3,
         stepGoal: _i(j['stepGoal']) ?? 8000,
         stepProfileId: j['stepProfileId'] as String?,
+        themeMode: j['themeMode'] as String? ?? 'system',
       );
 
   Map<String, dynamic> toJson() => {
@@ -406,6 +411,7 @@ class Settings {
         'stallThreshold': stallThreshold,
         'stepGoal': stepGoal,
         'stepProfileId': stepProfileId,
+        'themeMode': themeMode,
       };
 }
 

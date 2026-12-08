@@ -149,6 +149,20 @@ class PeopleScreen extends StatelessWidget {
                 onSelectionChanged: (v) => store.updateSettings((x) => x.unit = v.first),
               ),
             ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Appearance'),
+              trailing: SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'system', label: Text('Auto')),
+                  ButtonSegment(value: 'light', label: Text('Light')),
+                  ButtonSegment(value: 'dark', label: Text('Dark')),
+                ],
+                selected: {s.themeMode},
+                onSelectionChanged: (v) =>
+                    store.updateSettings((x) => x.themeMode = v.first),
+              ),
+            ),
             numSetting('Rest timer (seconds)', s.restSeconds, 10,
                 (n) => store.updateSettings((x) => x.restSeconds = n)),
             numSetting('Nudge after N sessions without gain', s.stallThreshold, 2,

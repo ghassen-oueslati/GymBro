@@ -9,16 +9,25 @@ import 'screens/session_screen.dart';
 import 'screens/today_screen.dart';
 import 'screens/workouts_screen.dart';
 
-const _seed = Color(0xFF2643E9);
+// Brand colours come from the logo: lime on near-black.
+const kLime = Color(0xFFA6FF0A);
+const _limeDeep = Color(0xFF3D7A00); // lime that passes contrast on white
+const _seed = kLime;
 
-// Neutral base (60%), ink (30%), cobalt accent (10%).
+// Neutral base (60%), ink (30%), lime accent (10%).
 const _lightBg = Color(0xFFF6F7FB);
-const _darkBg = Color(0xFF0E1220);
+const _darkBg = Color(0xFF0B0E14);
 
 ThemeData _theme(Brightness b) {
   final dark = b == Brightness.dark;
-  final scheme = ColorScheme.fromSeed(seedColor: _seed, brightness: b)
-      .copyWith(surface: dark ? _darkBg : _lightBg);
+  final primary = dark ? kLime : _limeDeep;
+  final scheme = ColorScheme.fromSeed(seedColor: _seed, brightness: b).copyWith(
+    surface: dark ? _darkBg : _lightBg,
+    primary: primary,
+    onPrimary: dark ? const Color(0xFF0B0E14) : Colors.white,
+    primaryContainer: primary.withValues(alpha: dark ? 0.24 : 0.14),
+    onPrimaryContainer: dark ? kLime : const Color(0xFF1E3D00),
+  );
   final ink = dark ? const Color(0xFFF1F3FA) : const Color(0xFF11162A);
   return ThemeData(
     useMaterial3: true,
@@ -45,18 +54,18 @@ ThemeData _theme(Brightness b) {
     cardTheme: CardThemeData(
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 12),
-      color: dark ? const Color(0xFF181E33) : Colors.white,
+      color: dark ? const Color(0xFF151A24) : Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
         side: BorderSide(
-            color: _seed.withValues(alpha: dark ? 0.18 : 0.06), width: 1),
+            color: primary.withValues(alpha: dark ? 0.16 : 0.08), width: 1),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
       height: 72,
-      backgroundColor: dark ? const Color(0xFF141A2E) : Colors.white,
+      backgroundColor: dark ? const Color(0xFF10141D) : Colors.white,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: _seed.withValues(alpha: dark ? 0.35 : 0.12),
+      indicatorColor: primary.withValues(alpha: dark ? 0.28 : 0.16),
       labelTextStyle: WidgetStateProperty.all(
           const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
     ),
@@ -68,7 +77,7 @@ ThemeData _theme(Brightness b) {
     ),
     chipTheme: ChipThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
-      side: BorderSide(color: _seed.withValues(alpha: 0.12)),
+      side: BorderSide(color: primary.withValues(alpha: 0.2)),
     ),
     inputDecorationTheme: InputDecorationTheme(
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
@@ -87,7 +96,11 @@ class GymBroApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
-      themeMode: ThemeMode.system,
+      themeMode: switch (context.select<AppStore, String>((s) => s.settings.themeMode)) {
+        'light' => ThemeMode.light,
+        'dark' => ThemeMode.dark,
+        _ => ThemeMode.system,
+      },
       home: const HomeShell(),
     );
   }
@@ -142,7 +155,19 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       const PeopleScreen(),
     ];
     return Scaffold(
-      appBar: AppBar(title: Text(_titles[_tab])),
+      appBar: AppBar(
+        title: Text(_titles[_tab]),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.asset('assets/logo.png',
+                  width: 40, height: 40, semanticLabel: 'GymBro logo'),
+            ),
+          ),
+        ],
+      ),
       body: pages[_tab],
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,

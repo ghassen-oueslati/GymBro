@@ -1,5 +1,7 @@
 # GymBro
 
+<img src="assets/logo.png" alt="GymBro logo" width="96">
+
 A Flutter gym log that coaches progressive overload.
 
 - **Workout templates**: Push, Pull and Leg days to start with. Edit sets, rep range and weight increment per exercise.
@@ -17,6 +19,38 @@ flutter run
 ```
 
 Requires Flutter 3.22+ (Dart 3.4+). The step counter needs a real device; emulators usually have no step sensor.
+
+## Install the APK on another phone (Android)
+
+1. **Build the APK** on your computer:
+
+   ```bash
+   flutter build apk --release
+   ```
+
+   The file is `build/app/outputs/flutter-apk/app-release.apk` (about 50 MB).
+   For a smaller file for one phone, use `flutter build apk --release --split-per-abi`. Most modern phones need `app-arm64-v8a-release.apk`.
+
+2. **Send it to the phone**: USB cable, Google Drive, Telegram "Saved messages", email, or `adb`.
+
+   With a cable and USB debugging on, `adb install -r build/app/outputs/flutter-apk/app-release.apk` installs it directly and you can skip steps 3 and 4.
+
+3. **Allow installs from that source** on the phone. Open the APK from your file manager or Drive. When Android asks, tap **Settings** and turn on **Allow from this source** for that app (Files, Drive, Chrome...). On older Android versions this is **Settings, Security, Install unknown apps**.
+
+4. **Install** it. If Play Protect warns about an unrecognised app, tap **More details**, then **Install anyway**. The APK is signed with a debug key, which is fine for personal use.
+
+5. **Open GymBro** and allow **Physical activity** when asked, or the step counter will stay at 0.
+
+Updating later: build a new APK and install it over the old one. Your data is kept as long as it is signed with the same key, so build on the same computer. Uninstalling the app deletes the data.
+
+Notes:
+
+- The release build is signed with the debug key. For the Play Store you need your own keystore (`flutter.dev/to/android-deploy`).
+- iOS cannot sideload a file like this. Use Xcode on a Mac (`flutter run --release` with the phone plugged in) or TestFlight.
+
+## Appearance
+
+Light and dark themes follow the logo: lime on near-black. Switch in **People, Training, Appearance** (Auto follows the phone, or pick Light or Dark).
 
 ## Test
 
