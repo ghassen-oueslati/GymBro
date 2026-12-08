@@ -29,3 +29,5 @@ ios/Flutter/Generated.xcconfig
 ios/Flutter/flutter_export_environment.sh
 **/xcuserdata/
 graphify-out/
+# Widget Preview related
+.widget_preview/
